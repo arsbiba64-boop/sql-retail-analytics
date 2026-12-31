@@ -1,0 +1,5 @@
+*.sqlite
+*.sqlite-*
+reports/*.csv
+node_modules/
+.env
