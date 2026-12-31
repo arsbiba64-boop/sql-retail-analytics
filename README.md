@@ -37,7 +37,7 @@ The importer validates dates, integer values, references, order status and item 
 | [Customer segments](sql/04_customer_segments.sql) | Which customers are loyal or at risk? | Recency, frequency, monetary value |
 | [Channel performance](sql/05_channel_performance.sql) | How do completion rates and revenue compare? | Conditional aggregation |
 
-Revenue includes completed orders only. Cancelled and fully refunded orders are excluded. Amounts use integer cents in storage. Cohorts use the first completed purchase in the available data. Missing cohort observations are omitted. Customer segmentation uses the day after the latest completed order as its reference date. See [metric definitions](docs/data-format.md#metric-definitions) for assumptions.
+Revenue includes completed orders only. Cancelled and fully refunded orders are excluded. Amounts use integer cents in storage. Cohorts use the first completed purchase in the available data. Inactive months are filled with zero through the latest completed-order month. Future months are omitted. Customer segmentation uses the day after the latest completed order as its reference date. See [metric definitions](docs/data-format.md#metric-definitions) for assumptions.
 
 ## Example findings
 

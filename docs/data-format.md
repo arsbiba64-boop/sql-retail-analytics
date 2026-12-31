@@ -19,8 +19,8 @@ The importer creates a new SQLite file. On validation failure it removes only th
 
 - **Revenue** is quantity multiplied by the historical unit price on completed orders. Taxes, shipping, discounts outside the recorded price and partial refunds are not modeled.
 - **Average order value** is completed revenue divided by completed orders.
-- **Month-over-month growth** compares revenue with the previous observed month. The first observation is null. If months are missing, the comparison spans the gap.
+- **Month-over-month growth** compares revenue with the previous calendar month. It is null when that month has no completed orders in the data.
 - **Category rank** uses dense ranking by revenue within each month. Ties share a rank.
-- **Retention** is the percentage of customers in a first-purchase cohort who completed a purchase in the indicated month. Only observed cohort-month pairs are returned. A missing row can mean zero activity or an unobserved period.
+- **Retention** is the percentage of customers in a first-purchase cohort who completed a purchase in the indicated month. Months with no activity are zero-filled up to the month of the latest completed order. Later months are omitted. This assumes continuous data coverage; check source completeness before interpreting zeros.
 - **Segments** are assigned in order. `at_risk` means more than 90 days since the last completed purchase. `loyal` requires at least four completed orders and 200 currency units of revenue. Remaining customers are `one_time` or `regular`.
 - **Channel completion rate** is completed orders divided by all orders for that channel.
