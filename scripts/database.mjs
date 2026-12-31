@@ -5,7 +5,7 @@ const schema = readFileSync(new URL('../sql/schema.sql', import.meta.url), 'utf8
 
 export function createDatabase(path = ':memory:') {
   const db = new DatabaseSync(path);
-  db.exec(schema);
+  try { db.exec(schema); } catch (error) { db.close(); throw error; }
   return db;
 }
 

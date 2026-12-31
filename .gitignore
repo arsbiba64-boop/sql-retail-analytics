@@ -3,3 +3,5 @@
 reports/*.csv
 node_modules/
 .env
+local-data/
+my-reports/

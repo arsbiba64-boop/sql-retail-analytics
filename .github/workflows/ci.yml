@@ -1,0 +1,22 @@
+name: Test and demo
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ["22.13.0", "24"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+      - run: npm run build
+      - run: npm run report
+      - run: node scripts/import-data.mjs examples/csv example.sqlite
+      - run: node scripts/report.mjs example.sqlite example-reports

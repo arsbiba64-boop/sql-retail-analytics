@@ -1,14 +1,12 @@
 # SQL Retail Analytics
 
-Портфолио-проект по анализу продаж интернет-магазина. SQL-запросы отвечают на вопросы о выручке, категориях, удержании клиентов и каналах продаж. Данные синтетические и воспроизводятся с фиксированным seed.
+A reproducible SQLite toolkit for retail analysts. Import your own order data or generate a synthetic dataset, then run five documented SQL analyses and export CSV reports. No external packages are required.
 
-## Стек
+[Документация на русском](README.ru.md) · [Data format](docs/data-format.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-SQLite, SQL (CTE, оконные функции, агрегаты, JOIN), Node.js для генерации данных и экспорта CSV. Внешние зависимости не нужны.
+## Quick start
 
-## Быстрый запуск
-
-Требуется Node.js 22.13 или новее с модулем `node:sqlite`.
+Install Node.js 22.13 or newer with `node:sqlite` available. From the repository root run
 
 ```bash
 npm run build
@@ -16,32 +14,45 @@ npm run report
 npm test
 ```
 
-Команды создают `retail.sqlite`, выгружают отчёты в `reports/` и проверяют согласованность расчётов. База и CSV исключены из Git, поскольку их можно восстановить командами выше. Для повторной генерации удалите локальный `retail.sqlite` и снова запустите `npm run build`.
+The demo generates `retail.sqlite` and exports reports to `reports/`. The seeded dataset contains 1,200 customers, 6,920 orders and 8 products across 2024–2025. All data is synthetic. The database and generated reports are ignored by Git.
 
-## Данные
+## Use your own data
 
-Период заказов — январь 2024 — декабрь 2025. В наборе 1 200 клиентов, 8 товаров и 6 920 заказов. Таблицы `customers`, `products`, `orders` и `order_items` связаны внешними ключами. Цены хранятся в целых центах. Представление `completed_orders` содержит одну строку на завершённый заказ.
+Prepare four CSV files using the [example files](examples/csv/) and [format specification](docs/data-format.md). Then run
 
-Выручка считается по завершённым заказам. Отменённые и полностью возвращённые заказы исключены. Валюта условная, налоги и доставка не моделируются. Клиенты без завершённых покупок не входят в сегментацию и когорты.
+```bash
+node scripts/import-data.mjs examples/csv my-retail.sqlite
+node scripts/report.mjs my-retail.sqlite my-reports
+```
 
-## Аналитические задачи
+The importer validates dates, integer values, references, order status and item presence. It refuses to overwrite an existing database. Report export replaces matching CSV files in the output directory. Keep private data outside the repository.
 
-| Запрос | Вопрос | SQL |
+## Analyses
+
+| Query | Question | Technique |
 | --- | --- | --- |
-| [01](sql/01_monthly_kpis.sql) | Как меняются выручка, число заказов и средний чек? | `LAG`, CTE |
-| [02](sql/02_category_ranking.sql) | Какие категории лидируют каждый месяц? | `DENSE_RANK`, `PARTITION BY` |
-| [03](sql/03_cohort_retention.sql) | Какая доля клиентов возвращается в последующие месяцы? | Когорты, `DISTINCT`, `JOIN` |
-| [04](sql/04_customer_segments.sql) | Какие группы клиентов активны или рискуют уйти? | RFM-подход, `CASE` |
-| [05](sql/05_channel_performance.sql) | Как различаются выручка и доля завершённых заказов по каналам? | Условная агрегация, `LEFT JOIN` |
+| [Monthly KPIs](sql/01_monthly_kpis.sql) | How do revenue, orders and average order value change? | CTE, `LAG` |
+| [Category ranking](sql/02_category_ranking.sql) | Which categories lead each month? | `DENSE_RANK`, partitioning |
+| [Cohort retention](sql/03_cohort_retention.sql) | How many customers return in months 0–5? | Cohorts, distinct activity |
+| [Customer segments](sql/04_customer_segments.sql) | Which customers are loyal or at risk? | Recency, frequency, monetary value |
+| [Channel performance](sql/05_channel_performance.sql) | How do completion rates and revenue compare? | Conditional aggregation |
 
-Когорта определяется месяцем первой завершённой покупки. Retention — доля исходной когорты с покупкой в соответствующем месяце. В отчёте показаны месяцы 0–5, отсутствующие наблюдения не заполнены нулями. Сегменты рассчитываются на день после последней завершённой покупки. Приоритет получает `at_risk` при давности более 90 дней, затем `loyal` при четырёх покупках и сумме от 200 условных единиц, затем `one_time` и `regular`.
+Revenue includes completed orders only. Cancelled and fully refunded orders are excluded. Amounts use integer cents in storage. Cohorts use the first completed purchase in the available data. Missing cohort observations are omitted. Customer segmentation uses the day after the latest completed order as its reference date. See [metric definitions](docs/data-format.md#metric-definitions) for assumptions.
 
-## Примеры результатов
+## Example findings
 
-На синтетических данных получено 6 277 завершённых заказов с общей выручкой 625 541 условная единица. Канал mobile принёс 210 249, store — 210 203,5, web — 205 088,5. Разница между каналами мала, поэтому для выбора приоритетного канала нужны дополнительные данные о затратах и марже.
+The synthetic demo produces 6,277 completed orders and 625,541 currency units of revenue. Mobile generated 210,249, store 210,203.5 and web 205,088.5. Channel revenue alone cannot establish profitability. The January 2024 cohort had 74.7% activity in month 1. These are generator results and do not describe real customers.
 
-Для январской когорты 2024 года доля повторной активности во втором календарном месяце составила 74,7%. Это описательный результат генератора, он не отражает поведение реальных покупателей.
+## Project layout
 
-## Проверки
+```text
+sql/            Schema and analytical queries
+scripts/        Data generation, CSV import and report export
+examples/csv/   Minimal import example
+tests/          Automated tests
+docs/           Data contract and metric definitions
+```
 
-Тест проверяет внешние ключи, сверяет месячную и канальную выручку с общей суммой, контролирует границы retention и полноту сегментации. Исходный генератор находится в [scripts/database.mjs](scripts/database.mjs), тесты — в [tests](tests/analytics.test.mjs).
+## Development
+
+Run `npm test` before proposing changes. The CI workflow runs tests and the demo on supported Node.js versions. See [CONTRIBUTING.md](CONTRIBUTING.md) for reporting bugs and proposing improvements. The code is available under the [MIT license](LICENSE).
